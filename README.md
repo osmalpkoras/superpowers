@@ -315,7 +315,7 @@ git clone https://github.com/osmalpkoras/superpowers ~/.vibe/plugins/superpowers
 
 The fork's default branch is `vibe-support`, so a plain clone is ready to use. Restart Vibe (`/clear` or restart) so the plugin and its `session_start` hook load; the `using-superpowers` bootstrap is then injected at session start and skills auto-trigger — no further setup. Verify in a clean session by sending `Let's make a react todo list` — a working install auto-triggers `brainstorming` before any code is written. Manifest checks live in `tests/vibe/test-plugin-manifest.sh`.
 
-Note: the root `plugin.json` means Antigravity would read it instead of `.antigravity-plugin/plugin.json` — use upstream [obra/superpowers](https://github.com/obra/superpowers) for other harnesses. See `vibe/README.md` for this fork's update (rebase) workflow.
+Note: the root `plugin.json` is a **union manifest** — Vibe reads it natively (exact Agent Plugins 1.0 `$schema` + `ai.mistral.vibe` extension) and Antigravity reads it as its marketplace manifest (`displayName`, `logo`, `suggestedPrompts`, `category` are all present and validated by `tests/antigravity/test-plugin-manifest.sh` and `tests/vibe/test-plugin-manifest.sh`). All other harnesses keep reading their own marker directories, which are untouched. Vibe reports the Antigravity-only top-level fields (`displayName`, `logo`, `suggestedPrompts`, `category`) as non-fatal "ignored unknown field" warnings on load — expected and harmless. See `vibe/README.md` for this fork's update (rebase) workflow.
 
 ## The Basic Workflow
 

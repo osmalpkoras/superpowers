@@ -41,6 +41,29 @@ for key in ("displayName", "toolNamespace"):
     if not ext.get(key):
         raise AssertionError(f"ai.mistral.vibe missing {key!r}")
 
+# Union manifest: the same root plugin.json must ALSO satisfy Antigravity's
+# marketplace requirements (agy reads a root plugin.json instead of
+# .antigravity-plugin/plugin.json), so neither reader breaks. Vibe strips
+# these unknown top-level keys with non-fatal warnings (_validate_defined_fields).
+claude_manifest = json.loads(
+    (repo_root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+assert_equal(manifest.get("displayName"), "Superpowers", "Antigravity displayName")
+desc = manifest.get("description") or ""
+if len(desc) > 160:
+    raise AssertionError(f"description is {len(desc)} chars; Antigravity cards fit at most 160")
+prompts = manifest.get("suggestedPrompts")
+if not isinstance(prompts, list) or not 1 <= len(prompts) <= 3:
+    raise AssertionError("suggestedPrompts must be a list of 1-3 prompts (Antigravity)")
+if not manifest.get("category"):
+    raise AssertionError("missing category (Antigravity)")
+logo = manifest.get("logo")
+if not logo or not (repo_root / logo).is_file():
+    raise AssertionError(f"logo {logo!r} missing (Antigravity)")
+assert_equal(manifest.get("version"), claude_manifest.get("version"),
+             "version matches .claude-plugin (Antigravity)")
+assert_equal(manifest.get("author"), claude_manifest.get("author"),
+             "author matches .claude-plugin (Antigravity)")
+
 if not (repo_root / "skills" / "using-superpowers" / "SKILL.md").is_file():
     raise AssertionError("skills/using-superpowers/SKILL.md missing")
 
