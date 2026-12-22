@@ -9,6 +9,11 @@
 name = "superpowers-session-start"
 type = "session_start"
 match = "re:startup|clear|fork"
-command = "SUPERPOWERS_HARNESS=vibe \"$PLUGIN_ROOT/hooks/run-hook.cmd\" session-start"
+# Invoked through sh, not executed directly: Vibe's session plugin cache
+# strips the execute bit from packaged files (mode 0400), so a direct
+# exec of run-hook.cmd fails with "Permission denied". run-hook.cmd is a
+# polyglot meant to be shell-interpreted on Unix; on Windows cmd.exe runs
+# the batch half natively and needs no exec bit either.
+command = "SUPERPOWERS_HARNESS=vibe sh \"$PLUGIN_ROOT/hooks/run-hook.cmd\" session-start"
 timeout = 30.0
 description = "Inject the using-superpowers skill at session start so skills auto-trigger. Dispatched through hooks/run-hook.cmd with SUPERPOWERS_HARNESS=vibe, which makes hooks/session-start emit Vibe's wire format (hook_specific_output.additional_context)."
