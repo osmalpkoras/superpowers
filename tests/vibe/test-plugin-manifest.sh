@@ -4,7 +4,11 @@
 # and ai.mistral.vibe/hooks.toml (session_start bootstrap dispatch).
 # Note: Vibe's detect_plugin_source_format() requires the exact native
 # $schema string to load a root plugin.json as native (foreign markers are
-# then ignored), so the schema check below is load-bearing.
+# then ignored), so the schema check below is load-bearing. The root manifest
+# is Vibe-only on purpose: per the official Antigravity docs,
+# .antigravity-plugin/plugin.json takes precedence over root plugin.json in
+# multi-provider repositories, so agy never reads it (that marker manifest is
+# validated by tests/antigravity/test-plugin-manifest.sh).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -41,28 +45,15 @@ for key in ("displayName", "toolNamespace"):
     if not ext.get(key):
         raise AssertionError(f"ai.mistral.vibe missing {key!r}")
 
-# Union manifest: the same root plugin.json must ALSO satisfy Antigravity's
-# marketplace requirements (agy reads a root plugin.json instead of
-# .antigravity-plugin/plugin.json), so neither reader breaks. Vibe strips
-# these unknown top-level keys with non-fatal warnings (_validate_defined_fields).
-claude_manifest = json.loads(
-    (repo_root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-assert_equal(manifest.get("displayName"), "Superpowers", "Antigravity displayName")
-desc = manifest.get("description") or ""
-if len(desc) > 160:
-    raise AssertionError(f"description is {len(desc)} chars; Antigravity cards fit at most 160")
-prompts = manifest.get("suggestedPrompts")
-if not isinstance(prompts, list) or not 1 <= len(prompts) <= 3:
-    raise AssertionError("suggestedPrompts must be a list of 1-3 prompts (Antigravity)")
-if not manifest.get("category"):
-    raise AssertionError("missing category (Antigravity)")
-logo = manifest.get("logo")
-if not logo or not (repo_root / logo).is_file():
-    raise AssertionError(f"logo {logo!r} missing (Antigravity)")
-assert_equal(manifest.get("version"), claude_manifest.get("version"),
-             "version matches .claude-plugin (Antigravity)")
-assert_equal(manifest.get("author"), claude_manifest.get("author"),
-             "author matches .claude-plugin (Antigravity)")
+# The root manifest is Vibe-only on purpose: per the official Antigravity
+# docs, .antigravity-plugin/plugin.json takes precedence over root plugin.json
+# in multi-provider repositories, so agy never reads it (that file is validated
+# by tests/antigravity/test-plugin-manifest.sh). This fork registers the root
+# manifest in .version-bump.json so version bumps stay in sync.
+version_config = json.loads((repo_root / ".version-bump.json").read_text(encoding="utf-8"))
+if not any(entry.get("path") == "plugin.json" and entry.get("field") == "version"
+           for entry in version_config.get("files", [])):
+    raise AssertionError(".version-bump.json does not register plugin.json")
 
 if not (repo_root / "skills" / "using-superpowers" / "SKILL.md").is_file():
     raise AssertionError("skills/using-superpowers/SKILL.md missing")

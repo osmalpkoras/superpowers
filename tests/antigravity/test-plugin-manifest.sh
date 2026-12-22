@@ -23,15 +23,13 @@ root = Path(sys.argv[1])
 def fail(message):
     raise SystemExit(f"FAIL: {message}")
 
-# FORK (osmalpkoras/superpowers): the root plugin.json is a UNION manifest —
-# Vibe-native (Agent Plugins 1.0 $schema + ai.mistral.vibe extension) AND an
-# Antigravity marketplace manifest (displayName/logo/suggestedPrompts/category
-# and friends). Upstream's layout comment says agy reads a root plugin.json
-# INSTEAD of .antigravity-plugin/plugin.json, so validate the manifest agy
-# would actually read; the union keeps both readers working.
-_root_manifest = root / "plugin.json"
-manifest_path = (_root_manifest if _root_manifest.is_file()
-                 else root / ".antigravity-plugin" / "plugin.json")
+# FORK (osmalpkoras/superpowers): the root plugin.json is Vibe-native only.
+# Per the official Antigravity docs (antigravity.google/docs/build-plugins),
+# in multi-provider repositories that ship .claude-plugin/.cursor-plugin
+# markers, ".antigravity-plugin/plugin.json takes precedence over root
+# plugin.json" — so agy never reads the root file here and validates the
+# marker manifest below, exactly as upstream does.
+manifest_path = root / ".antigravity-plugin" / "plugin.json"
 if not manifest_path.is_file():
     fail(f"manifest missing at {manifest_path}")
 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -80,11 +78,10 @@ if width != height or width < 128:
 
 # --- Version bumps ---------------------------------------------------------
 version_config = json.loads((root / ".version-bump.json").read_text(encoding="utf-8"))
-_registered = {entry.get("path") for entry in version_config.get("files", [])
-               if entry.get("field") == "version"}
-for required in {".antigravity-plugin/plugin.json", str(manifest_path.relative_to(root))}:
-    if required not in _registered:
-        fail(f".version-bump.json does not register {required}")
+if not any(entry.get("path") == ".antigravity-plugin/plugin.json"
+           and entry.get("field") == "version"
+           for entry in version_config.get("files", [])):
+    fail(".version-bump.json does not register .antigravity-plugin/plugin.json")
 
 # --- Bootstrap: agy lists each skill's description, and using-superpowers'
 # description is what gets the model to load it at the start of a session.
@@ -96,13 +93,13 @@ if not description or "Use when starting any conversation" not in description.gr
          "conversation'; Antigravity relies on it to bootstrap")
 
 # --- Layout agy depends on -------------------------------------------------
-# FORK (osmalpkoras/superpowers): the root plugin.json is intentionally a
-# UNION manifest, validated above — valid for Vibe (native) and for
-# Antigravity (marketplace fields), so agy reading it instead of
-# .antigravity-plugin/plugin.json does not break Antigravity. Upstream bans a
-# root plugin.json because theirs would not be Antigravity-valid. Root
-# hooks.json and rules/ remain banned (a root hooks.json would run on every
-# model call; Cursor loads any rules/*.md shipped in a plugin).
+# FORK (osmalpkoras/superpowers): root plugin.json is exempt from upstream's
+# stray-file ban because it is Vibe-native only and, per the official
+# Antigravity docs, .antigravity-plugin/plugin.json takes precedence over it
+# in multi-provider repositories — agy never reads it here (the marker
+# manifest is validated above). Upstream's ban exists to avoid two manifests
+# drifting apart. Root hooks.json and rules/ remain banned (a root hooks.json
+# would run on every model call; Cursor loads any rules/*.md in a plugin).
 for stray in ["hooks.json", "rules"]:
     if (root / stray).exists():
         fail(f"root {stray} must not exist")

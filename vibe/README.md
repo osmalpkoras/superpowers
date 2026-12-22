@@ -19,32 +19,26 @@ on branch `vibe-support` (the fork's default branch), rebased onto upstream `dev
   + restart Vibe = all 15 skills load **and** the `using-superpowers` bootstrap is
   injected at session start. No manual edits, no user-level hook files.
 
-## Union manifest — nothing breaks for other tools
+## Why the root manifest breaks nothing for other tools
 
-The root `plugin.json` serves **two readers at once**:
-
-- **Vibe** loads it natively (exact Agent Plugins 1.0 `$schema` + `ai.mistral.vibe`
-  extension; `detect_plugin_source_format()` prefers it over all foreign markers).
-  Vibe strips the Antigravity-only top-level fields (`displayName`, `logo`,
-  `suggestedPrompts`, `category`) before validation and reports them as
-  **non-fatal warnings** ("Ignored unknown manifest field …") — expected, harmless.
-- **Antigravity** reads a root `plugin.json` instead of `.antigravity-plugin/plugin.json`
-  (upstream's own layout comment), and finds a complete marketplace manifest:
-  `displayName`, `logo` (assets/antigravity-logo.png, 512×512 PNG), `suggestedPrompts`,
-  `category`, description ≤ 160 chars, version/author matching `.claude-plugin`.
-  `tests/antigravity/test-plugin-manifest.sh` in this fork validates the manifest agy
-  would actually read (root when present), so this stays guarded.
-
-All other harnesses keep reading their own marker directories
-(`.claude-plugin/`, `.codex-plugin/`, `.kimi-plugin/`, `.cursor-plugin/`, …), which are
-untouched; no root `hooks.json` or `rules/` is shipped (both remain banned — a root
+The root `plugin.json` is **Vibe-only** (exact Agent Plugins 1.0 `$schema` +
+`ai.mistral.vibe` extension — no extra top-level fields, so Vibe loads it with
+zero warnings). Per the official Antigravity docs
+(antigravity.google/docs/build-plugins), in multi-provider repositories that
+ship `.claude-plugin`/`.cursor-plugin` markers, **`.antigravity-plugin/plugin.json`
+takes precedence over root `plugin.json`** — so agy never reads the root file
+here and keeps validating the untouched marker manifest (guarded by
+`tests/antigravity/test-plugin-manifest.sh`, which this fork keeps aligned with
+upstream). Every other harness reads its own marker directory, also untouched;
+no root `hooks.json` or `rules/` is shipped (both remain banned — a root
 `hooks.json` would run on every model call, Cursor loads any `rules/*.md`).
-
-Residual risk, honestly stated: `agy plugin validate` could not be run here (agy not
-installed) — if you have Antigravity, run it against the clone once. Upstream PR
-[#2760](https://github.com/obra/superpowers/pull/2760) proposes a Vibe root manifest
-without the Antigravity union fields, which is why it conflicts with upstream's
-layout invariant; this fork's union approach avoids that conflict.
+Upstream's ban on a root `plugin.json` exists to avoid two manifests drifting
+apart (`.version-bump.json` exists to sync versions across manifests); this
+fork accepts that drift deliberately and registers `plugin.json` in
+`.version-bump.json`. Upstream PR
+[#2760](https://github.com/obra/superpowers/pull/2760) proposes a Vibe root
+manifest too; if it ever merges, this fork can go back to tracking upstream
+directly.
 
 ## Update workflow (rebase onto upstream)
 
