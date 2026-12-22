@@ -87,10 +87,14 @@ if not description or "Use when starting any conversation" not in description.gr
          "conversation'; Antigravity relies on it to bootstrap")
 
 # --- Layout agy depends on -------------------------------------------------
-# A root plugin.json would be read instead of .antigravity-plugin/plugin.json,
-# a root hooks.json would run on every model call, and Cursor loads any
-# rules/*.md shipped in a plugin.
-for stray in ["plugin.json", "hooks.json", "rules"]:
+# FORK DEVIATION (osmalpkoras/superpowers): this fork is Vibe-native and
+# deliberately ships a root plugin.json (Agent Plugins 1.0 manifest with the
+# ai.mistral.vibe extension). Vibe's detect_plugin_source_format() prefers a
+# native-schema root plugin.json over all foreign markers, so the plugin loads
+# natively out of the box. Antigravity would read that root plugin.json instead
+# of .antigravity-plugin/plugin.json, so Antigravity users must use upstream
+# obra/superpowers, not this fork. Root hooks.json and rules/ remain banned.
+for stray in ["hooks.json", "rules"]:
     if (root / stray).exists():
         fail(f"root {stray} must not exist")
 

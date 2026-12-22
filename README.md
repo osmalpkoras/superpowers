@@ -305,6 +305,18 @@ Superpowers is available as a native Muse plugin — same repo, same skills, all
 
 Restart any active Muse sessions after installing so the `SessionStart` hook takes effect — skills are active immediately, hooks require approval on first install. To verify, start a fresh session and send `Let's make a react todo list` — a working install auto-triggers `brainstorming` before any code is written. Version is tracked in `.version-bump.json` so `scripts/bump-version.sh` keeps it in sync.
 
+### Mistral Vibe
+
+This fork is **Vibe-native**: the root `plugin.json` carries the Agent Plugins 1.0 schema with the `ai.mistral.vibe` extension, and `ai.mistral.vibe/hooks.toml` registers the session-start bootstrap. Vibe's `detect_plugin_source_format()` prefers a native-schema root `plugin.json` over all foreign markers, so the plugin loads natively and runs its hooks out of the box:
+
+```sh
+git clone https://github.com/osmalpkoras/superpowers ~/.vibe/plugins/superpowers
+```
+
+The fork's default branch is `vibe-support`, so a plain clone is ready to use. Restart Vibe (`/clear` or restart) so the plugin and its `session_start` hook load; the `using-superpowers` bootstrap is then injected at session start and skills auto-trigger — no further setup. Verify in a clean session by sending `Let's make a react todo list` — a working install auto-triggers `brainstorming` before any code is written. Manifest checks live in `tests/vibe/test-plugin-manifest.sh`.
+
+Note: the root `plugin.json` means Antigravity would read it instead of `.antigravity-plugin/plugin.json` — use upstream [obra/superpowers](https://github.com/obra/superpowers) for other harnesses. See `vibe/README.md` for this fork's update (rebase) workflow.
+
 ## The Basic Workflow
 
 1. **brainstorming** - Activates before building anything. Draws out what you actually want, and why, through questions that get you describing it, then plays its understanding back for correction. Small changes get a short design doc; projects get a written design document a builder could plan from.

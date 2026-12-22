@@ -1,0 +1,14 @@
+# Mistral Vibe native plugin hooks (this fork is Vibe-native: the root
+# plugin.json carries the Agent Plugins 1.0 schema, so Vibe loads this
+# directory as a native plugin and executes these hooks — out of the box,
+# no user-level setup required).
+# Plugin hooks run in the plugin directory with PLUGIN_ROOT and PLUGIN_DATA
+# set in their environment.
+
+[[hooks]]
+name = "superpowers-session-start"
+type = "session_start"
+match = "re:startup|clear|fork"
+command = "SUPERPOWERS_HARNESS=vibe \"$PLUGIN_ROOT/hooks/run-hook.cmd\" session-start"
+timeout = 30.0
+description = "Inject the using-superpowers skill at session start so skills auto-trigger. Dispatched through hooks/run-hook.cmd with SUPERPOWERS_HARNESS=vibe, which makes hooks/session-start emit Vibe's wire format (hook_specific_output.additional_context)."
