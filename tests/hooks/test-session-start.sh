@@ -111,6 +111,18 @@ if (shape === "nested") {
     fail("sdk output included additional_context");
   }
   context = payload.additionalContext;
+} else if (shape === "vibe") {
+  if (hasOwn(payload, "hookSpecificOutput") || hasOwn(payload, "additional_context") || hasOwn(payload, "additionalContext")) {
+    fail("vibe output included a foreign context field");
+  }
+  if (!hasOwn(payload, "hook_specific_output")) {
+    fail("vibe output missing hook_specific_output");
+  }
+  const hookOutput = payload.hook_specific_output;
+  if (!hookOutput || typeof hookOutput !== "object" || Array.isArray(hookOutput)) {
+    fail("hook_specific_output is not an object");
+  }
+  context = hookOutput.additional_context;
 } else {
   fail(`unknown expected shape: ${shape}`);
 }
@@ -238,6 +250,17 @@ assert_command_output \
     "" \
     "$copilot_home" \
     COPILOT_CLI=1 \
+    CLAUDE_PLUGIN_ROOT="$REPO_ROOT" \
+    bash "$HOOK_UNDER_TEST"
+
+vibe_home="$(make_home vibe)"
+assert_command_output \
+    "Vibe emits hook_specific_output.additional_context only, even when CLAUDE_PLUGIN_ROOT is also set" \
+    "vibe" \
+    "" \
+    "" \
+    "$vibe_home" \
+    SUPERPOWERS_HARNESS=vibe \
     CLAUDE_PLUGIN_ROOT="$REPO_ROOT" \
     bash "$HOOK_UNDER_TEST"
 

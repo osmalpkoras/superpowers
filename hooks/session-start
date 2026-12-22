@@ -134,7 +134,11 @@ emit_json() {
   printf "$@" 2>/dev/null || true
 }
 
-if [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
+if [ "${SUPERPOWERS_HARNESS:-}" = "vibe" ]; then
+  # Mistral Vibe: ai.mistral.vibe/hooks.toml dispatches with SUPERPOWERS_HARNESS=vibe.
+  # Vibe reads hook_specific_output.additional_context (snake_case, nested).
+  emit_json '{\n  "hook_specific_output": {\n    "additional_context": "%s"\n  }\n}\n' "$session_context"
+elif [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
   # Cursor sets CURSOR_PLUGIN_ROOT (may also set CLAUDE_PLUGIN_ROOT)
   emit_json '{\n  "additional_context": "%s"\n}\n' "$session_context"
 elif [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] && [ -z "${COPILOT_CLI:-}" ] && [ -z "${MUSE_PLUGIN_ROOT:-}" ]; then
